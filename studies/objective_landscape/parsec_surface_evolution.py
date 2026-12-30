@@ -285,7 +285,7 @@ def main():
     names = bounds.parameter.tolist()
     for _, row in chosen.iterrows():
         bounds, _ = include_rounded_center(bounds, row[names].to_numpy(dtype=float))
-    inverse = Path(settings['inverse'])
+    inverse = ROOT / 'dae11_inverse' / 'selected_methods.csv'
     if not inverse.is_file():
         raise FileNotFoundError(inverse)
     with inverse.open(encoding='utf-8-sig') as stream:

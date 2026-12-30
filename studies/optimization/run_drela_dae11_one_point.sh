@@ -45,10 +45,6 @@ CASE_NUM_GEN="${CASE_NUM_GEN:-500}"
 CASE_POP_SIZE="${CASE_POP_SIZE:-100}"
 if [ -n "${DAE11_DATA_FILE:-}" ]; then
     DAE11_PATH="$DAE11_DATA_FILE"
-elif [ -f "/home/erene/simulations/rAIFoil/DAE11.dat" ]; then
-    DAE11_PATH="/home/erene/simulations/rAIFoil/DAE11.dat"
-elif [ -f "/home/erene/simulations/rAIFoil/dae11.dat" ]; then
-    DAE11_PATH="/home/erene/simulations/rAIFoil/dae11.dat"
 elif [ -f "$BASE_DIR/DAE11.dat" ]; then
     DAE11_PATH="$BASE_DIR/DAE11.dat"
 else

@@ -19,4 +19,4 @@ The CFD scanner consumes external results; this is not a CFD solver. Supply the 
 
 ## Keep and reconcile
 
-Keep run_check_gen0_feasibility.py: the optimizer still uses LHS resampling, not the requested 5,000-candidate pool. Recover the production selector before claiming equivalent initialization. Keep run_cd2.py for multipoint support, run_inverse_dae11.py for fitting, parameterizations/rae2822.py for reference imports, and input_questions.txt for the matrix runner.
+Keep run_check_gen0_feasibility.py for the zero-pool fallback. The restored pool selector needs numerical validation against production. Keep run_cd2.py for multipoint support, run_inverse_dae11.py for fitting, parameterizations/rae2822.py for reference imports, and input_questions.txt for the matrix runner.

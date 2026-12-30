@@ -1,4 +1,4 @@
-"""Run two 250-update DAE11 PARSEC-CMAES cases with parameter tracking.
+"""Run a constrained DAE11 PARSEC-CMAES case with parameter tracking.
 
 Uses the existing DAE11 one-point study wrapper, not a new optimizer loop.
 """
@@ -46,6 +46,7 @@ def main():
     output = ROOT / 'studies' / tag
     output.mkdir(exist_ok=False)
     bounds.to_csv(output / 'bounds.csv', index=False)
+    (output / 'surface_settings.json').write_text(json.dumps(meta, indent=2) + '\n')
     env = os.environ.copy()
     for k in list(env):
         if k.startswith(('CASE_', 'MATRIX_', 'GEN0_', 'PARSEC_', 'DRELA_DAE11_',

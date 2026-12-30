@@ -38,7 +38,7 @@ from studies.verification import cfd_results
 
 AIRFOIL_PLOT = os.environ.get("PLOT", "0").strip()
 REFERENCE_DIR = Path(os.environ.get(
-    "SEED_REFERENCE_AIRFOIL_DIR", str(STUDY_DIR / "reference_airfoils")
+    "SEED_REFERENCE_AIRFOIL_DIR", str(STUDY_DIR.parent)
 ))
 
 METHOD_LABELS = {

@@ -207,6 +207,19 @@ if ! [[ "$gen0_max_attempts" =~ ^[1-9][0-9]*$ ]]; then
 fi
 
 # Rejected LHS batches never enter convergence.csv or the optimizer history.
+pool_size="${GEN0_CANDIDATE_POOL_SIZE:-0}"
+if ! [[ "$pool_size" =~ ^(0|[1-9][0-9]*)$ ]] || (( pool_size > 0 && pool_size <= POP_SIZE )); then
+    echo "GEN0_CANDIDATE_POOL_SIZE must be zero or an integer larger than POP_SIZE" >&2
+    exit 1
+fi
+if (( pool_size > 0 )); then
+    candidate_dir="$OPT_DIR/gen0_candidate_pool"
+    mkdir "$candidate_dir"
+    run_quietly python3 run_gen0.py "$candidate_dir" "$pool_size"
+    evaluate_cd_points "$candidate_dir"
+    python3 run_select_gen0.py "$candidate_dir" "$DESIGN_SPACE" "$POP_SIZE" "${EVAL_DIRS[@]}"
+    rm -r -- "$candidate_dir"
+else
 gen0_attempt=0
 while true; do
     gen0_attempt=$((gen0_attempt + 1))
@@ -232,6 +245,7 @@ while true; do
         exit 1
     fi
 done
+fi
 
 # Generation loop
 gen=1
