@@ -11,12 +11,10 @@ The CFD scanner consumes external results; this is not a CFD solver. Supply the 
 
 ## Pending deletion decisions
 
-**A. Superseded plots:** studies/plot_matrix_5x5.py, studies/plot_pareto_tradeoff_summary.py, studies/plot_point_studies.sh, studies/plot_sweep.py, run_plot.py. Remove caller hooks in the one-point launcher, optimizer and diagnostic runner before deleting.
-
-**B. Other experiments:** studies/run_cd_vs_mach_best_profiles.sh, studies/run_chen_fidkowski_5_seeds.sh, studies/run_chen_fidkowski_low_speed.sh, studies/run_point_studies.sh, studies/point_studies_latest.txt, run_inverse_naca0012.py, run_inverse_rae2822.py, run_cd_points.py, run_clmax.py. Also optimizers/bspline.py (obsolete duplicate; keep parameterizations/bspline.py). Check multipoint dependencies before pruning.
-
-**C. Optional development utilities:** studies/calibrate_geometry_bounds.py, studies/drela_development.sh, run_optimizer_diagnostic.sh.
+**Other experiments:** studies/run_point_studies.sh, studies/point_studies_latest.txt, run_inverse_naca0012.py, run_inverse_rae2822.py, run_cd_points.py, run_clmax.py. Also optimizers/bspline.py (obsolete duplicate; keep parameterizations/bspline.py). Check multipoint dependencies before pruning.
 
 ## Keep and reconcile
+
+Keep run_plot.py for optional live airfoil monitoring. Both studies/optimization/run_drela_dae11_one_point.sh and studies/run_point_studies.sh call studies/plot_matrix_5x5.py.
 
 Keep run_check_gen0_feasibility.py for the zero-pool fallback. The restored pool selector needs numerical validation against production. Keep run_cd2.py for multipoint support, run_inverse_dae11.py for fitting, parameterizations/rae2822.py for reference imports, and input_questions.txt for the matrix runner.
