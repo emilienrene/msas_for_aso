@@ -95,7 +95,7 @@ fi
 env "${matrix_args[@]}" \
     MATRIX_RESULTS_DIR="$RESULTS_DIR" \
     MATRIX_INPUT_FILE="$INPUT_FILE" \
-    bash "$STUDY_DIR/matrix_5x5.sh"
+    bash "$STUDY_DIR/optimization/matrix_5x5.sh"
 
 if [ "${CASE_PLOT_AFTER:-0}" = "1" ]; then
     MATRIX_RESULTS_DIR="$RESULTS_DIR" \

@@ -22,6 +22,7 @@ Gene order (canonical, do not reorder):
 
 import json
 import os
+import csv
 
 import numpy as np
 from numpy.linalg import solve
@@ -107,6 +108,22 @@ class PARSEC(Parameterization):
                     "PARSEC_REFERENCE_PARAMS must contain exactly 11 finite numbers"
                 )
             self.reference = values.copy()
+        # Only the landscape workflow supplies an explicit saved design space.
+        self._study_bounds = None
+        study_bounds_file = os.environ.get('PARSEC_STUDY_BOUNDS_FILE')
+        if study_bounds_file:
+            with open(study_bounds_file, newline='') as stream:
+                rows = list(csv.DictReader(stream))
+            if [row['parameter'] for row in rows] != self.param_names:
+                raise ValueError('PARSEC study bounds parameter order mismatch')
+            reference = np.array([float(row['reference']) for row in rows])
+            bounds = np.array([[float(row['lower']), float(row['upper'])] for row in rows])
+            if (not np.isfinite(reference).all() or not np.isfinite(bounds).all()
+                    or np.any(bounds[:, 0] > reference) or np.any(bounds[:, 1] < reference)):
+                raise ValueError('Invalid PARSEC study bounds/reference')
+            # Explicit study snapshot overrides legacy DAE11 reference adjustments.
+            self.reference = reference
+            self._study_bounds = bounds
         x = np.linspace(0, 1, n_points).reshape([n_points, 1])
         self._x = x
         x_matrix = np.zeros([n_points, 6])
@@ -125,6 +142,8 @@ class PARSEC(Parameterization):
 
     @property
     def bounds(self) -> np.ndarray:
+        if self._study_bounds is not None:
+            return self._study_bounds.copy()
         r = self.reference
         return np.array([
             [max(0.001, r[0] - 0.006), r[0] + 0.006],       # R_LE

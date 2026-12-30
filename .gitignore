@@ -1,5 +1,8 @@
 /optimization_*/
 /studies/*/
+!/studies/optimization/
+!/studies/objective_landscape/
+!/studies/verification/
 **/__pycache__/
 *.pyc
 *.log

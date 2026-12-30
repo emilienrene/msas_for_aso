@@ -1,16 +1,16 @@
 #!/bin/bash
-# studies/matrix_5x5.sh
+# studies/optimization/matrix_5x5.sh
 #
 # Runs the first 5x5 matrix study:
 #   5 parameterizations x 5 optimizers
 #
 # Run from optimizer/:
-#   bash studies/matrix_5x5.sh
+#   bash studies/optimization/matrix_5x5.sh
 #
 # Targeted reruns can be selected with MATRIX_CASES:
 #   MATRIX_UPDATE_INDEX=1 \
 #   MATRIX_CASES="parsec:pso cst:pso bspline:pso hickshenne:pso ffd:pso ffd:cmaes ffd:abc" \
-#   bash studies/matrix_5x5.sh
+#   bash studies/optimization/matrix_5x5.sh
 #
 # The script reads NACA0012 inverse-study method-complexity choices from:
 #   naca0012_inverse/selected_methods.csv
@@ -22,7 +22,7 @@
 
 set -u
 
-STUDY_DIR="$(cd "$(dirname "$0")" && pwd)"
+STUDY_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BASE_DIR="$(cd "$STUDY_DIR/.." && pwd)"
 RESULTS_NAME="${MATRIX_RESULTS_NAME:-matrix_5x5}"
 RESULTS_DIR="${MATRIX_RESULTS_DIR:-$STUDY_DIR/$RESULTS_NAME}"
@@ -75,9 +75,17 @@ else
 fi
 
 latest_opt_dir() {
-    ls -d "$BASE_DIR"/optimization_* 2>/dev/null \
-        | sort -t_ -k2 -n \
-        | tail -n 1
+    local path suffix latest_index=-1 latest_dir=""
+    for path in "$BASE_DIR"/optimization_*; do
+        [ -d "$path" ] || continue
+        suffix="${path##*/optimization_}"
+        [[ "$suffix" =~ ^[0-9]+$ ]] || continue
+        if (( 10#$suffix > latest_index )); then
+            latest_index=$((10#$suffix))
+            latest_dir="$path"
+        fi
+    done
+    printf '%s\n' "$latest_dir"
 }
 
 clear_method_env() {
@@ -121,10 +129,6 @@ for row in csv.DictReader(open(path, newline="")):
     n_params = row.get("n_params", "")
     hyperparams = json.loads(row.get("hyperparams") or "{}")
     params = json.loads(row.get("params_json") or "null")
-    passes_kulfan = str(row.get("passes_kulfan", "")).strip().lower() in {
-        "1", "true", "yes", "y",
-    }
-
     print(f"METHOD_SETUP={shlex.quote(setup)}")
     print(f"N_GENES={shlex.quote(str(n_params))}")
     reference_variables = {
@@ -133,16 +137,13 @@ for row in csv.DictReader(open(path, newline="")):
         "bspline": "BSPLINE_REFERENCE_PARAMS",
     }
     reference_variable = reference_variables.get(method)
+    passes_kulfan = str(row.get("passes_kulfan", "")).strip().lower() in {
+        "1", "true", "yes", "y",
+    }
     if reference_variable and isinstance(params, list) and passes_kulfan:
         print(
             f"export {reference_variable}="
             + shlex.quote(json.dumps(params, separators=(",", ":")))
-        )
-    elif reference_variable and isinstance(params, list):
-        print(
-            f"WARNING: selected {method} inverse fit did not pass Kulfan "
-            "tolerance; using the built-in reference instead.",
-            file=sys.stderr,
         )
     for key, value in hyperparams.items():
         print(f"export {key}={shlex.quote(str(value))}")
@@ -284,8 +285,8 @@ run_case() {
         run_index=$(basename "$opt_dir" | sed 's/optimization_//')
     fi
 
-    if [ "$status" = "ok" ] && [ -n "$opt_dir" ] && [ -f "$opt_dir/convergence.csv" ]; then
-        cp "$opt_dir/convergence.csv" "$conv_dest"
+    if [ "$status" = "ok" ] && [ -n "$opt_dir" ] && [ -f "$opt_dir/convergence.csv" ] \
+        && cp "$opt_dir/convergence.csv" "$conv_dest"; then
         final_best=$(awk -F, '
             NR == 1 {
                 value_col = 2
@@ -299,6 +300,10 @@ run_case() {
         ' "$conv_dest")
     else
         conv_dest=""
+        if [ "$status" = "ok" ]; then
+            status="failed"
+            echo "ERROR: $label completed without a matching optimization directory and convergence.csv" >&2
+        fi
     fi
 
     write_index_row

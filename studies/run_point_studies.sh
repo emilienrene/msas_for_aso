@@ -139,7 +139,7 @@ for n_points in "${POINT_STUDIES_ARR[@]}"; do
     MATRIX_RESULTS_NAME="$results_name" \
     MATRIX_RESULTS_DIR="$results_dir" \
     MATRIX_INPUT_FILE="$input_file" \
-    bash "$STUDY_DIR/matrix_5x5.sh"
+    bash "$STUDY_DIR/optimization/matrix_5x5.sh"
 
     if [ "$POINT_PLOT_AFTER_EACH" = "1" ]; then
         MATRIX_RESULTS_NAME="$results_name" \
