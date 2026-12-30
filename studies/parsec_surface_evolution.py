@@ -22,11 +22,11 @@ PAIRS = [('X_UP', 'Z_UP'), ('X_UP', 'alpha_TE'), ('Z_UP', 'alpha_TE')]
 PAPER_SCALE = 36 / 11.5
 TEXT_SIZE = 13 * PAPER_SCALE
 TICK_SIZE = 10 * PAPER_SCALE
-PLOT_STYLE = {'cmap': 'RdYlGn_r', 'outside_shade': .30, 'hatch_density': 7,
+PLOT_STYLE = {'cmap': 'turbo', 'outside_shade': .30, 'hatch_density': 7,
               'hatch_alpha': 0, 'boundary_width': 1.4 * PAPER_SCALE,
-              'star_size': 28, 'star_color': 'white',
+              'star_size': 40, 'star_color': 'white',
               'star_edge': 'black', 'font_size': TEXT_SIZE, 'tick_size': TICK_SIZE,
-              'label_pad': 13, 'tick_pad': 2.5, 'z_tick_pad': 5,
+              'label_pad': 13, 'tick_pad': 3.5 * PAPER_SCALE, 'z_tick_pad': 4 * PAPER_SCALE,
               'horizontal_labels': True}
 CONTOUR_LEVELS = 15
 
@@ -102,9 +102,10 @@ def contour_panel(ax, data, meta, pair_id, norm):
     ax.yaxis.set_major_locator(MaxNLocator(4))
     ax.grid(False, which='both')
     ax.tick_params(direction='in', length=4 * PAPER_SCALE, width=1.2 * PAPER_SCALE)
-    ax.set_ylabel(LABELS[q], rotation=0, labelpad=75, fontsize=TEXT_SIZE, fontweight='bold')
+    ax.set_ylabel(LABELS[q], rotation=0, ha='right', va='center',
+                  labelpad=7 * PAPER_SCALE, fontsize=TEXT_SIZE, fontweight='bold')
     ax.set_xlabel(LABELS[p], fontsize=TEXT_SIZE, fontweight='bold', labelpad=8)
-    ax.tick_params(labelsize=TICK_SIZE)
+    ax.tick_params(labelsize=TICK_SIZE, pad=3.5 * PAPER_SCALE)
     for spine in ax.spines.values():
         spine.set_linewidth(1.25 * PAPER_SCALE)
 
@@ -115,8 +116,10 @@ def render(root):
     import matplotlib.pyplot as plt
     from matplotlib.colors import Normalize
     from matplotlib.cm import ScalarMappable
-    from matplotlib.patches import Patch
+    from matplotlib.patches import Rectangle
     from matplotlib.lines import Line2D
+    from matplotlib.offsetbox import AnchoredOffsetbox, DrawingArea, HPacker, TextArea
+    from matplotlib.ticker import NullFormatter, NullLocator
 
     index = pd.read_csv(root / 'snapshots.csv').sort_values('generation')
     if index.generation.tolist() != SNAPSHOTS:
@@ -156,15 +159,37 @@ def render(root):
                          'font.size': TEXT_SIZE, 'font.weight': 'bold',
                          'axes.labelsize': TEXT_SIZE, 'axes.labelweight': 'bold',
                          'xtick.labelsize': TICK_SIZE, 'ytick.labelsize': TICK_SIZE})
-    handles = [Patch(facecolor='white', edgecolor='black', linewidth=1.25 * PAPER_SCALE),
-               Patch(facecolor=(.35, .35, .35, PLOT_STYLE['outside_shade']),
-                     edgecolor='black', linewidth=1.25 * PAPER_SCALE),
-               Line2D([], [], linestyle='none', marker='*', markersize=PLOT_STYLE['star_size'],
-                      color=PLOT_STYLE['star_color'], markeredgecolor=PLOT_STYLE['star_edge'], markeredgewidth=1.3)]
-    labels = ['Feasible', 'Infeasible', 'Historic best']
-    if missed:
-        handles.append(Patch(facecolor='#999999'))
-        labels.append('Target CL not reached')
+    def add_legend(fig):
+        entries = [('Feasible', 'white'),
+                   ('Infeasible', (.35, .35, .35, PLOT_STYLE['outside_shade'])),
+                   ('Historic best', None)]
+        if missed:
+            entries.append(('Target CL not reached', '#999999'))
+        items = []
+        for label, fill in entries:
+            if fill is None:
+                size = PLOT_STYLE['star_size']
+                width = size * np.cos(np.pi / 10) + 1.3
+                box = DrawingArea(width, size)
+                box.add_artist(Line2D([width/2], [size/2], linestyle='none', marker='*',
+                                      markersize=size, color='white', markeredgecolor='black',
+                                      markeredgewidth=1.3))
+            else:
+                width, height, edge = 1.8 * TEXT_SIZE, .68 * TEXT_SIZE, 1.25 * PAPER_SCALE
+                box = DrawingArea(width, height)
+                box.add_artist(Rectangle((edge/2, edge/2), width-edge, height-edge,
+                                         facecolor=fill, edgecolor='black', linewidth=edge))
+            text = TextArea(label, textprops={'size': TEXT_SIZE, 'weight': 'bold'})
+            items.append(HPacker(children=[box, text], align='center', pad=0, sep=.65*TEXT_SIZE))
+        row = HPacker(children=items, align='center', pad=0, sep=1.5*TEXT_SIZE)
+        # Center on the tight export, including the outer labels and colorbar.
+        fig.canvas.draw()
+        bounds = fig.get_tightbbox(fig.canvas.get_renderer())
+        center = (bounds.x0 + bounds.x1) / (2 * fig.get_figwidth())
+        fig.add_artist(AnchoredOffsetbox(loc='lower center', child=row, frameon=False,
+                       bbox_to_anchor=(center, .035), bbox_transform=fig.transFigure,
+                       pad=0, borderpad=0))
+
     for kind in ('combined_surfaces', 'combined_isocontours'):
         destination = root / kind
         destination.mkdir(exist_ok=True)
@@ -180,25 +205,14 @@ def render(root):
                     panels[slot](ax, k, 'combined')
                 else:
                     contour_panel(ax, tables[slot], metadata[slot], k, norm)
-                from matplotlib.ticker import AutoMinorLocator, FixedLocator, NullFormatter
-                axes = [ax.xaxis, ax.yaxis] + ([ax.zaxis] if is3d else [])
-                for axis in axes:
-                    axis.set_minor_locator(AutoMinorLocator(2))
-                    axis.set_minor_formatter(NullFormatter())
-                    if axis in (ax.xaxis, ax.yaxis):
-                        lo, hi = sorted(axis.get_view_interval())
-                        ticks = axis.get_minorticklocs()
-                        ticks = ticks[(ticks > lo) & (ticks < hi)]
-                        axis.set_minor_locator(FixedLocator(ticks[1:]))
-                ax.tick_params(which='minor', direction='in',
-                               length=2.5 * PAPER_SCALE, width=.7 * PAPER_SCALE,
-                               color='black')
+                for axis in [ax.xaxis, ax.yaxis] + ([ax.zaxis] if is3d else []):
+                    axis.set_minor_locator(NullLocator())
                 ax.grid(False, which='both')
                 if is3d:
                     ax.tick_params(which='major', width=1.2 * PAPER_SCALE, length=4 * PAPER_SCALE)
                     for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
                         axis.line.set_linewidth(1.25 * PAPER_SCALE)
-                # Outer labels only; retain major and minor ticks on every panel.
+                # Keep labels on outer panels only.
                 if slot < 5:
                     ax.set_xlabel('')
                     ax.xaxis.set_major_formatter(NullFormatter())
@@ -218,23 +232,28 @@ def render(root):
                     label.set_rotation(0)
             if not is3d:
                 from matplotlib.ticker import FormatStrFormatter, MaxNLocator
-                panel_right = max(panel.get_position().x1 for panel in fig.axes)
-                cax = fig.add_axes([panel_right + .02, .28, .012, .46])
+                from matplotlib.transforms import Bbox
+                panels_box = Bbox.union([panel.get_position() for panel in fig.axes])
+                height_in = panels_box.height * fig.get_figheight()
+                # Match the single-column matrix bar at double-column print width.
+                scale = height_in / (6.7 * .77)
+                bar_width = height_in / (20 * fig.get_figwidth())
+                cax = fig.add_axes([panels_box.x1 + .02, panels_box.y0,
+                                    bar_width, panels_box.height])
                 bar = fig.colorbar(ScalarMappable(norm=norm, cmap=PLOT_STYLE['cmap']),
                                    cax=cax, drawedges=False)
-                bar.outline.set_linewidth(1.4 * PAPER_SCALE)
+                bar.outline.set_linewidth(1.4 * scale)
                 bar.locator = MaxNLocator(nbins=5)
                 bar.formatter = FormatStrFormatter('%.3f')
                 bar.update_ticks()
-                cax.tick_params(labelsize=TEXT_SIZE, pad=5,
-                                length=3.5 * PAPER_SCALE, width=1.4 * PAPER_SCALE)
-                cax.set_xlabel(r'$C_D$', fontsize=TEXT_SIZE, fontweight='bold', labelpad=12)
+                cax.tick_params(labelsize=16 * scale, pad=3.5 * scale, direction='out',
+                                length=3.5 * scale, width=1.4 * scale)
+                cax.set_xlabel(r'$C_D$', fontsize=16 * scale, fontweight='bold',
+                               labelpad=12 * scale)
                 for label in cax.get_yticklabels():
                     label.set_fontweight('bold')
                     label.set_rotation(0)
-            fig.legend(handles, labels, loc='lower center', bbox_to_anchor=(.5, .035),
-                       ncol=len(labels), frameon=False, fontsize=TEXT_SIZE,
-                       handlelength=2, columnspacing=1.5)
+            add_legend(fig)
             for ext in ('png', 'pdf'):
                 fig.savefig(destination / ('__'.join(pair)+'.'+ext), dpi=300, bbox_inches='tight')
             plt.close(fig)
