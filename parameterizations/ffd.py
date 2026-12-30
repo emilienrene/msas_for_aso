@@ -264,7 +264,7 @@ class FFD(Parameterization):
         n_genes = len(self._free_indices)
         amp = float(os.environ.get(
             "FFD_AMPLITUDE",
-            os.environ.get("FFD_RAE_AMPLITUDE", 0.08),
+            os.environ.get("FFD_RAE_AMPLITUDE", 0.02),
         ))
         return np.column_stack([
             np.full(n_genes, -amp),

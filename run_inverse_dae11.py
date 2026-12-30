@@ -55,7 +55,7 @@ from scipy.optimize import least_squares, lsq_linear
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from parameterizations.parsec import PARSEC
+from parameterizations.parsec import DAE11_FIT_INITIAL_GUESS, PARSEC
 from parameterizations.cst import CST
 from parameterizations.bspline import BSplineParam
 from parameterizations.hickshenne import HicksHenne, _bump_matrix
@@ -102,7 +102,7 @@ def main() -> None:
     # Constructive methods are centred on the DAE-11 target. Deformative
     # methods use a distinct baseline so their representation test is not the
     # trivial zero-deformation solution.
-    os.environ.pop("PARSEC_REFERENCE_PARAMS", None)
+    os.environ["PARSEC_REFERENCE_PARAMS"] = json.dumps(DAE11_FIT_INITIAL_GUESS.tolist())
     os.environ["PARAM_REFERENCE_AIRFOIL"] = "dae11"
     os.environ["DEFORMATION_BASELINE"] = args.deformation_baseline
     os.environ["FFD_PIN_MODE"] = args.ffd_pin_mode

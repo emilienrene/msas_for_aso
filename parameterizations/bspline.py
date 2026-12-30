@@ -197,15 +197,15 @@ class BSplineParam(Parameterization):
     def bounds(self) -> np.ndarray:
         body_margin = float(os.environ.get(
             "BSPLINE_MARGIN",
-            os.environ.get("BSPLINE_RAE_MARGIN", 0.04),
+            os.environ.get("BSPLINE_RAE_MARGIN", 0.03),
         ))
         le_margin = float(os.environ.get(
             "BSPLINE_LE_MARGIN",
-            os.environ.get("BSPLINE_RAE_LE_MARGIN", 0.008),
+            os.environ.get("BSPLINE_RAE_LE_MARGIN", 0.010),
         ))
         te_margin = float(os.environ.get(
             "BSPLINE_TE_MARGIN",
-            os.environ.get("BSPLINE_RAE_TE_MARGIN", 0.008),
+            os.environ.get("BSPLINE_RAE_TE_MARGIN", 0.010),
         ))
         le_width = float(os.environ.get(
             "BSPLINE_LE_WIDTH",

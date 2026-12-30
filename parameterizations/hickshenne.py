@@ -138,7 +138,7 @@ class HicksHenne(Parameterization):
     def bounds(self) -> np.ndarray:
         amp = float(os.environ.get(
             "HH_AMPLITUDE",
-            os.environ.get("HH_RAE_AMPLITUDE", 0.05),
+            os.environ.get("HH_RAE_AMPLITUDE", 0.005),
         ))
         amps = np.full(self.n_bumps, amp)
 

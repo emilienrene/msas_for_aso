@@ -65,7 +65,7 @@ def main():
         'DRELA_DAE11_T33_TARGET': '.128', 'DRELA_DAE11_T33_SCALE': '.001',
         'DRELA_DAE11_T90_TARGET': '.014', 'DRELA_DAE11_T90_SCALE': '.001',
         'DRELA_DAE11_TE_ANGLE_TARGET': '6.25', 'DRELA_DAE11_TE_ANGLE_SCALE': '2.5',
-        'INVERSE_SELECTED_METHODS': settings['inverse'],
+        'INVERSE_SELECTED_METHODS': str(ROOT / 'dae11_inverse/selected_methods.csv'),
     })
     for key, value in [('CASE_AOA_MIN', 'aoa_min'), ('CASE_AOA_MAX', 'aoa_max'),
                        ('CASE_AOA_N_POINTS', 'aoa_n_points'), ('CASE_MACH', 'mach'),

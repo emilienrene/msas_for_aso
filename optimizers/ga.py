@@ -6,10 +6,13 @@ All hyperparameters are readable from environment variables so they can be
 overridden at launch without touching the code.
 
 Environment variables (with defaults):
-    GA_ELITE_FRACTION   float   0.05   fraction of population kept as elites
-    GA_PARENT_POOL      float   0.20   fraction eligible as parents
-    GA_MUTATION_RATE    float   0.10   per-gene mutation probability
-    GA_MUTATION_STD     float   0.15   mutation step size (fraction of span)
+    GA_ELITE_FRACTION   float   0.10    fraction retained unchanged
+    GA_PARENT_POOL      float   0.533   top fraction eligible as parents
+    GA_MUTATION_RATE    float   0.30    per-gene mutation probability
+    GA_MUTATION_STD     float   0.15    Gaussian mutation standard deviation
+
+Additive mutation scales the perturbation by the gene's bound span;
+multiplicative mutation scales it by the current gene value.
 """
 
 from __future__ import annotations
@@ -29,7 +32,7 @@ class GeneticAlgorithm(Optimizer):
     name = "ga"
 
     def __init__(self) -> None:
-        self.elite_fraction = _env_float("GA_ELITE_FRACTION", 0.533)
+        self.elite_fraction = _env_float("GA_ELITE_FRACTION", 0.10)
         self.parent_pool    = _env_float("GA_PARENT_POOL",    0.533)
         self.mutation_rate  = _env_float("GA_MUTATION_RATE",  0.3)
         self.mutation_std   = _env_float("GA_MUTATION_STD",   0.15)

@@ -116,6 +116,7 @@ apply_selected_method_setup() {
     exports=$(python3 - "$SELECTED_METHODS" "$method" << 'PYEOF'
 import csv
 import json
+import os
 import shlex
 import sys
 
@@ -140,7 +141,10 @@ for row in csv.DictReader(open(path, newline="")):
     passes_kulfan = str(row.get("passes_kulfan", "")).strip().lower() in {
         "1", "true", "yes", "y",
     }
-    if reference_variable and isinstance(params, list) and passes_kulfan:
+    use_reference = passes_kulfan or (
+        method == "parsec" and os.environ.get("PARAM_REFERENCE_AIRFOIL") == "dae11"
+    )
+    if reference_variable and isinstance(params, list) and use_reference:
         print(
             f"export {reference_variable}="
             + shlex.quote(json.dumps(params, separators=(",", ":")))

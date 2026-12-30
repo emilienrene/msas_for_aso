@@ -124,11 +124,11 @@ class CST(Parameterization):
         stride = n_coeffs + 1
         margin = float(os.environ.get(
             "CST_MARGIN",
-            os.environ.get("CST_RAE_MARGIN", 0.12),
+            os.environ.get("CST_RAE_MARGIN", 0.10),
         ))
         a0_margin = float(os.environ.get(
             "CST_A0_MARGIN",
-            os.environ.get("CST_A0_RAE_MARGIN", 0.04),
+            os.environ.get("CST_A0_RAE_MARGIN", 0.03),
         ))
 
         ref_up = self.reference[:stride]
