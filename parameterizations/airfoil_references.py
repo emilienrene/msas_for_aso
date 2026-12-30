@@ -13,8 +13,8 @@ from .rae2822 import modified_rae2822_surfaces, rae2822_surfaces, rae2822_table
 
 NACA0012_THICKNESS_RATIO = 0.12
 NACA0012_LE_RADIUS = (5.0 * NACA0012_THICKNESS_RATIO * 0.2969) ** 2 / 2.0
-DEFAULT_NACA0012_DATA_FILE = Path("/home/erene/simulations/rAIFoil/NACA0012.dat")
-DEFAULT_DAE11_DATA_FILE = Path("/home/erene/simulations/rAIFoil/dae11.dat")
+DEFAULT_NACA0012_DATA_FILE = Path(__file__).resolve().parents[1] / "NACA0012.dat"
+DEFAULT_DAE11_DATA_FILE = Path(__file__).resolve().parents[1] / "DAE11.dat"
 BUNDLED_DAE11_DATA_FILE = Path(__file__).with_name("data") / "dae11.dat"
 RAE2822_LE_RADIUS = 0.008460265
 

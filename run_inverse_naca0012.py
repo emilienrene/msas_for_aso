@@ -24,7 +24,7 @@ Outputs are written to ``naca0012_inverse/`` by default:
         target/fitted values and errors at cosine-spaced NACA0012 stations
 
 The target coordinates default to
-``/home/erene/simulations/rAIFoil/NACA0012.dat``. Override that location with
+``NACA0012.dat`` in the repository root. Override that location with
 the ``NACA0012_DATA_FILE`` environment variable when needed.
 
 Run from the optimizer directory:

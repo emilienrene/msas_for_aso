@@ -11,8 +11,8 @@ fi
 
 RAIFOIL_BACKEND="${RAIFOIL_BACKEND:-cpu}"
 case "$RAIFOIL_BACKEND" in
-    cpu) RAIFOIL_BIN="${RAIFOIL_CPU_BIN:-$HOME/rAIFoil_CPU_bin}" ;;
-    gpu) RAIFOIL_BIN="rAIFoil" ;;
+    cpu) RAIFOIL_BIN="${RAIFOIL_CPU_BIN:-rAIFoil}" ;;
+    gpu) RAIFOIL_BIN="${RAIFOIL_GPU_BIN:-rAIFoil}" ;;
     *)
         echo "ERROR: RAIFOIL_BACKEND must be cpu or gpu; got '$RAIFOIL_BACKEND'" >&2
         exit 1

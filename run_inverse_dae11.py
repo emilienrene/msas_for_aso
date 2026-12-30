@@ -24,7 +24,7 @@ Outputs are written to ``dae11_inverse/`` by default:
         target/fitted values and errors at cosine-spaced DAE-11 stations
 
 The target coordinates default to
-``/home/erene/simulations/rAIFoil/dae11.dat``. Override that location with
+``DAE11.dat`` in the repository root. Override that location with
 the ``DAE11_DATA_FILE`` environment variable when needed.
 
 Run from the optimizer directory:

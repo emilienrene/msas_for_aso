@@ -141,7 +141,7 @@ def main():
         args.samples = len(sampled_free)
     binary = None
     if not args.geometry_only:
-        executable = os.environ.get('RAIFOIL_CPU_BIN', str(Path.home() / 'rAIFoil_CPU_bin'))
+        executable = os.environ.get('RAIFOIL_CPU_BIN', 'rAIFoil')
         if args.backend == 'gpu':
             executable = os.environ.get('RAIFOIL_GPU_BIN', 'rAIFoil')
         binary = shutil.which(os.path.expanduser(executable))

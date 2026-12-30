@@ -438,7 +438,7 @@ def airfoil_eval_settings(pick: dict) -> dict:
 def raifoil_executable() -> Path:
     backend = os.environ.get("RAIFOIL_BACKEND", "cpu").lower()
     if backend == "cpu":
-        binary = os.environ.get("RAIFOIL_CPU_BIN", str(Path.home() / "rAIFoil_CPU_bin"))
+        binary = os.environ.get("RAIFOIL_CPU_BIN", "rAIFoil")
     elif backend == "gpu":
         binary = os.environ.get("RAIFOIL_GPU_BIN", "rAIFoil")
     else:
