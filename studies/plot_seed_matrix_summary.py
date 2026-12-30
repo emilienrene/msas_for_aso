@@ -98,8 +98,7 @@ BASELINES = {
     4: float(os.environ.get("INITIAL_DRAG_SUM_4POINT", "0.346914")),
 }
 PENALTY_THRESHOLD = float(os.environ.get("PLOT_PENALTY_THRESHOLD", "99"))
-CAUCHY_DRAG_COUNT = float(os.environ.get("PLOT_CAUCHY_DRAG_COUNT", "0.00005"))
-CAUCHY_EPS_REL = float(os.environ.get("PLOT_CAUCHY_EPS_REL", "0"))
+CAUCHY_DRAG_COUNT = 0.00005  # Half a drag count.
 ALLOW_LEGACY_DAE11_FITNESS = (
     os.environ.get("SEED_ALLOW_LEGACY_DAE11_FITNESS", "0").lower()
     in {"1", "true", "yes", "on"}
@@ -154,10 +153,10 @@ AIRFOIL_FONT_SIZE = float(os.environ.get("PLOT_AIRFOIL_FONT_SIZE", "16"))
 AIRFOIL_TICK_SIZE = float(os.environ.get("PLOT_AIRFOIL_TICK_FONT_SIZE", "16"))
 AIRFOIL_LEGEND_SIZE = float(os.environ.get(
     "PLOT_AIRFOIL_LEGEND_FONT_SIZE",
-    "16",
+    "24" if AIRFOIL_PLOT == "25" else "16",
 ))
 AIRFOIL_METHOD_FONT_SIZE = float(os.environ.get(
-    "PLOT_AIRFOIL_METHOD_FONT_SIZE", "16"
+    "PLOT_AIRFOIL_METHOD_FONT_SIZE", "20" if AIRFOIL_PLOT == "25" else "16"
 ))
 AIRFOIL_ANNOTATION_SIZE = float(os.environ.get(
     "PLOT_AIRFOIL_ANNOTATION_FONT_SIZE", "16"
@@ -451,90 +450,29 @@ def build_convergence_summary(
     ])
 
 
-def cauchy_epsilon(n_points: int, final_best: float) -> float:
-    absolute = os.environ.get("PLOT_CAUCHY_EPS_ABS")
-    eps = float(absolute) if absolute is not None else CAUCHY_DRAG_COUNT * n_points
-    return eps + CAUCHY_EPS_REL * max(abs(final_best), 1.0e-12)
-
-
-def lognormal_iteration_interval(values: list[float]) -> tuple[float, float, float, float]:
-    """Return median and one-sigma bounds after fitting log(iterations + 1)."""
-    iterations = np.asarray(values, dtype=float)
-    iterations = iterations[np.isfinite(iterations) & (iterations >= 1)]
-    if not iterations.size:
-        return np.nan, np.nan, np.nan, np.nan
-    logs = np.log1p(iterations)
-    mu = float(np.mean(logs))
-    sigma = float(np.std(logs, ddof=1)) if logs.size > 1 else 0.0
-    median = float(np.expm1(mu))
-    lower = max(1.0, float(np.expm1(mu - sigma)))
-    upper = float(np.expm1(mu + sigma))
-    return median, lower, upper, sigma
-
-
-def build_cauchy_summary(
-    runs: dict[tuple[int, str, str], list[Run]]
-) -> pd.DataFrame:
+def build_cauchy_summary(runs, curves: pd.DataFrame) -> pd.DataFrame:
+    """First plotted iteration within half a drag count of the mean curve's endpoint."""
     rows = []
     for (n, method, optimizer), case in runs.items():
-        completed = []
-        converged = []
-        for run in case:
-            if run.status != "ok":
-                continue
-            curve = run.curve
-            final = float(curve["best_fitness"].iloc[-1])
-            eps = cauchy_epsilon(n, final)
-            values = curve["best_fitness"].to_numpy(dtype=float)
-            generations = curve["generation"].to_numpy(dtype=float)
-            hits = np.flatnonzero((generations >= 1) & (values - final <= eps))
-            last = float(curve["generation"].iloc[-1])
-            completed.append({"seed": run.seed, "final_best": final, "epsilon": eps})
-            if hits.size:
-                position = int(hits[0])
-                generation = float(generations[position])
-                iterations = generation
-                converged.append({
-                    "seed": run.seed,
-                    "iterations": iterations,
-                    "generation": generation,
-                    "fraction": iterations / last if last > 0 else np.nan,
-                    "cost": float(values[position]),
-                    "remaining": float(values[position] - final),
-                })
-
-        row = {
+        curve = curves.loc[
+            curves["n_points"].eq(n) & curves["method"].eq(method)
+            & curves["optimizer"].eq(optimizer)
+            & curves["generation"].between(CONV_XMIN, CONV_XMAX)
+            & np.isfinite(curves["mean_best_fitness"])
+        ].sort_values("generation")
+        final = iteration = cost = np.nan
+        if not curve.empty:
+            values = curve["mean_best_fitness"]
+            final = float(values.iloc[-1])
+            hit = curve.loc[(values - final).abs() <= CAUCHY_DRAG_COUNT + 1e-15].iloc[0]
+            iteration = int(hit["generation"])
+            cost = float(hit["mean_best_fitness"])
+        rows.append({
             "n_points": n, "method": method, "optimizer": optimizer,
-            "n_seed_dirs": len(case), "n_completed_runs": len(completed),
-            "n_converged": len(converged),
-            "convergence_rate": (
-                len(converged) / len(completed) if completed else np.nan
-            ),
-            "seeds": " ".join(str(run.seed) for run in case),
-            "converged_seeds": " ".join(str(run["seed"]) for run in converged),
-        }
-        for name, data, key in (
-            ("iterations_to_converge", converged, "iterations"),
-            ("convergence_generation", converged, "generation"),
-            ("convergence_fraction", converged, "fraction"),
-            ("final_best", completed, "final_best"),
-            ("cost_at_convergence", converged, "cost"),
-            ("remaining_improvement", converged, "remaining"),
-        ):
-            mean, std, _, _ = sample_stats([item[key] for item in data])
-            row[f"mean_{name}"] = mean
-            row[f"std_{name}"] = std
-        median, lower, upper, sigma = lognormal_iteration_interval(
-            [item["iterations"] for item in converged]
-        )
-        row["lognormal_median_iterations_to_converge"] = median
-        row["lognormal_lower_iterations_to_converge"] = lower
-        row["lognormal_upper_iterations_to_converge"] = upper
-        row["lognormal_sigma_log1p_iterations_to_converge"] = sigma
-        row["mean_cauchy_epsilon"] = sample_stats(
-            [item["epsilon"] for item in completed]
-        )[0]
-        rows.append(row)
+            "n_seed_dirs": len(case), "n_completed_runs": sum(r.status == "ok" for r in case),
+            "iterations_to_converge": iteration, "mean_final_best": final,
+            "mean_cost_at_convergence": cost, "cauchy_epsilon": CAUCHY_DRAG_COUNT,
+        })
     return pd.DataFrame(rows)
 
 
@@ -561,7 +499,7 @@ def cauchy_heatmap_limits(summary: pd.DataFrame) -> tuple[float, float]:
     if lower is not None and upper is not None:
         return float(lower), float(upper)
     values = pd.to_numeric(
-        summary["lognormal_median_iterations_to_converge"], errors="coerce"
+        summary["iterations_to_converge"], errors="coerce"
     ).to_numpy(dtype=float)
     values = values[np.isfinite(values)]
     if not values.size:
@@ -587,9 +525,7 @@ def plot_matrix(
 ) -> None:
     objective = METRIC == "objective" and not iterations
     if iterations:
-        mean_column = "lognormal_median_iterations_to_converge"
-        lower = matrix_values(summary, n, "lognormal_lower_iterations_to_converge")
-        upper = matrix_values(summary, n, "lognormal_upper_iterations_to_converge")
+        mean_column = "iterations_to_converge"
         cmap = CAUCHY_HEATMAP_CMAP
     else:
         mean_column = "mean_final_objective" if objective else "mean_drag_reduction_percent"
@@ -648,13 +584,7 @@ def plot_matrix(
                         f"{mean:.5f}" if objective else f"{mean:.1f}%"
                     )
                 elif iterations:
-                    below = max(0.0, mean - lower[i, j])
-                    above = max(0.0, upper[i, j] - mean)
-                    label = (
-                        rf"$\mathbf{{{mean:.0f}}}"
-                        rf"_{{\mathbf{{-{below:.0f}}}}}"
-                        rf"^{{\mathbf{{+{above:.0f}}}}}$"
-                    )
+                    label = f"{mean:.0f}"
                 else:
                     label = (
                         f"{mean:.5f}\n\u00b1 {std[i, j]:.5f}" if objective
@@ -999,6 +929,10 @@ def raifoil_executable() -> Path:
     return Path(resolved).resolve()
 
 
+class MomentTargetMiss(RuntimeError):
+    """A valid lift operating point failed the plotting CM check."""
+
+
 def evaluate_airfoil_cd(
     source: Path, settings: dict, binary: Path, fixed_aoa: float | None = None
 ) -> dict:
@@ -1076,7 +1010,12 @@ def evaluate_airfoil_cd(
             if settings["cm_target"] is not None and str(
                 frame.iloc[0]["CM_target_reached"]
             ).lower() != "true":
-                raise RuntimeError(f"CM target not reached for {source}")
+                target, tol = settings["cm_target"], settings["cm_tolerance"]
+                measured = float(frame.iloc[0]["CMZ"])
+                raise MomentTargetMiss(
+                    f"CM={measured:.9f}, allowed [{target-tol:.9f}, {target+tol:.9f}], "
+                    f"CL={frame.iloc[0]['CL']}, AoA={frame.iloc[0]['AOA']} for {source}"
+                )
         else:
             frame = pd.read_csv(evaluation_dir / "DD_80_airfoil_1.csv")
             if len(frame) != 1:
@@ -1097,10 +1036,14 @@ def evaluate_airfoil_cd(
         return result
 
 
-def airfoil_comparison_label(optimized: dict, baseline: dict) -> str:
-    return (
+def airfoil_comparison_label(optimized: dict, baseline: dict | None) -> str:
+    label = (
         rf"$\alpha_{{\mathrm{{opt.}}}}$ = {optimized['aoa']:.3f}$^\circ$" "\n"
-        rf"$C_{{D,\mathrm{{opt.}}}}$ = {optimized['cd']:.5f}" "\n"
+        rf"$C_{{D,\mathrm{{opt.}}}}$ = {optimized['cd']:.5f}"
+    )
+    if baseline is None:
+        return label
+    return label + "\n" + (
         rf"$\alpha_{{\mathrm{{DAE11}}}}$ = {baseline['aoa']:.3f}$^\circ$" "\n"
         rf"$C_{{D,\mathrm{{DAE11}}}}$ = {baseline['cd']:.5f}"
     )
@@ -1121,7 +1064,7 @@ def plot_airfoils(
     if AIRFOIL_PLOT == "25":
         selected = combos
         fig, axes = plt.subplots(
-            len(METHODS), len(OPTIMIZERS), figsize=(21, 8.8),
+            len(METHODS), len(OPTIMIZERS), figsize=(21, 10.6),
             sharex=True, sharey=True, squeeze=False,
         )
     else:
@@ -1159,20 +1102,20 @@ def plot_airfoils(
             if pick is None:
                 continue
             settings = airfoil_eval_settings(pick)
-            optimized = evaluate_airfoil_cd(pick["path"], settings, binary)
+            try:
+                optimized = evaluate_airfoil_cd(pick["path"], settings, binary)
+            except MomentTargetMiss as exc:
+                print(f"WARNING: {method}/{optimizer}: {exc}; keeping geometry without annotation.")
+                continue
             baseline_settings = {
                 **settings, "cl_target": 1.25, "cl_tolerance": 0.0,
                 "cm_target": None, "cm_tolerance": None,
             }
-            baseline_cd = evaluate_airfoil_cd(baseline_path, baseline_settings, binary)
+            baseline_cd = (evaluate_airfoil_cd(baseline_path, baseline_settings, binary)
+                           if AIRFOIL_PLOT == "5" else None)
             operating_points[(method, optimizer)] = optimized, baseline_cd
-            print(
-                f"{METHOD_LABELS[method]}/{OPTIMIZER_LABELS[optimizer]}: "
-                f"optimized AoA={optimized['aoa']:.6f} deg, "
-                f"Cd={optimized['cd']:.8f}; "
-                f"DAE11 at CL={baseline_cd['cl']:.6f}: "
-                f"AoA={baseline_cd['aoa']:.6f} deg, Cd={baseline_cd['cd']:.8f}"
-            )
+            print(f"{METHOD_LABELS[method]}/{OPTIMIZER_LABELS[optimizer]}: "
+                  f"optimized AoA={optimized['aoa']:.6f} deg, Cd={optimized['cd']:.8f}")
             if not np.isclose(optimized["cd"], pick["cd"], rtol=0.01, atol=1e-4):
                 print(
                     f"WARNING: re-evaluated Cd {optimized['cd']:.8f} differs "
@@ -1242,13 +1185,14 @@ def plot_airfoils(
                         ha="center", va="center", fontsize=AIRFOIL_TICK_SIZE,
                     )
                 elif (method, optimizer) in operating_points:
-                    ax.text(
-                        0.98, 0.98,
+                    ax.annotate(
                         airfoil_comparison_label(
                             *operating_points[(method, optimizer)]
                         ),
-                        transform=ax.transAxes, ha="right", va="top",
-                        fontsize=AIRFOIL_ANNOTATION_SIZE,
+                        xy=(0.98, float(z.max())), xycoords=("axes fraction", "data"),
+                        xytext=(0, 9), textcoords="offset points",
+                        ha="right", va="bottom", annotation_clip=False,
+                        fontsize=AIRFOIL_ANNOTATION_SIZE * 1.25,
                         fontweight="bold", linespacing=1.15,
                     )
             else:
@@ -1298,8 +1242,7 @@ def plot_airfoils(
         handles=handles, loc="lower center",
         bbox_to_anchor=(0.5, 0.005 if AIRFOIL_PLOT == "25" else 0.018),
         ncol=2, frameon=False, fontsize=AIRFOIL_LEGEND_SIZE,
-        handlelength=1.15 if AIRFOIL_PLOT == "25" else 1.5,
-        handleheight=0.6 if AIRFOIL_PLOT == "25" else 0.75,
+        handlelength=1.5, handleheight=0.75,
         columnspacing=1.35, borderaxespad=0.0,
     )
     for text in legend.get_texts():
@@ -1348,7 +1291,7 @@ def main() -> None:
     runs = collect_runs(seeds, points)
     matrix = build_matrix_summary(runs, points)
     curves = build_convergence_summary(runs)
-    cauchy = build_cauchy_summary(runs)
+    cauchy = build_cauchy_summary(runs, curves)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     matrix.to_csv(OUTPUT_DIR / "final_results_matrix_summary.csv", index=False)
     cauchy.to_csv(OUTPUT_DIR / "convergence_cauchy_seed_summary.csv", index=False)
