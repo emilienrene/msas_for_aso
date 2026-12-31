@@ -1,12 +1,10 @@
 ## 1. Check rAIFoil on PATH and set up Python from the repository root in Bash
 
-```bash
-command -v rAIFoil
-python3 -m venv .venv
-source .venv/bin/activate
-python3 -m pip install 'numpy<2' pandas scipy matplotlib
+rAIFoil is the surrogate model employed in this work, and can be found here: https://github.com/SimonPaquetteG/rAIFoil  
+It is assumed to be compiled and its executable available on the system `PATH`.
 
 ```
+
 
 ## 2. Run the constrained optimization study
 
