@@ -184,7 +184,7 @@ evaluate_cd_points() {
 
     primary_eval_dir="${EVAL_DIRS[0]}"
     for ((idx = 1; idx < N_CD_POINTS; idx++)); do
-        run_quietly python3 run_cd2.py \
+        run_quietly python3 archive/run_cd2.py \
             "$primary_eval_dir" \
             "${EVAL_DIRS[$idx]}" \
             "${MACH_VALUES[$idx]}" \
@@ -230,7 +230,7 @@ while true; do
     if [ "$gen0_min_feasible_fraction" = 0 ]; then
         break
     fi
-    if python3 run_check_gen0_feasibility.py \
+    if python3 archive/run_check_gen0_feasibility.py \
         "$DESIGN_SPACE" "${EVAL_DIRS[0]}/DD_80_combined.csv" \
         "$gen0_min_feasible_fraction"; then
         break

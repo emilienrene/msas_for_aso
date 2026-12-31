@@ -29,8 +29,8 @@ from __future__ import annotations
 import numpy as np
 from scipy.interpolate import BSpline
 
-from .base import Parameterization
-from .rae2822 import rae2822_table
+from parameterizations.base import Parameterization
+from parameterizations.rae2822 import rae2822_table
 
 
 def _clamped_knots(n_ctrl: int, degree: int) -> np.ndarray:

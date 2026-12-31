@@ -192,7 +192,7 @@ PYEOF
 
     if [ "${CASE_PLOT_AFTER:-0}" = "1" ]; then
         MATRIX_RESULTS_DIR="$RESULTS_DIR" \
-            python3 "$STUDY_DIR/plot_matrix_5x5.py"
+            python3 "$BASE_DIR/archive/studies/plot_matrix_5x5.py"
     fi
 done
 

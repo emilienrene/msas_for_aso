@@ -9,12 +9,8 @@ Paper entry points (run from the repository root):
 
 The CFD scanner consumes external results; this is not a CFD solver. Supply the DAE11 reference geometry and rAIFoil installation for airfoil evaluation. The landscape has an explicit bounds-file override; ordinary PARSEC runs use constrained bounds.
 
-## Pending deletion decisions
+## Archived scripts
 
-**Other experiments:** studies/run_point_studies.sh, studies/point_studies_latest.txt, run_inverse_naca0012.py, run_inverse_rae2822.py, run_cd_points.py, run_clmax.py. Also optimizers/bspline.py (obsolete duplicate; keep parameterizations/bspline.py). Check multipoint dependencies before pruning.
+Run archived scripts from the repository root. The inverse fits, older Cd and lift utilities, point studies, geometry collector and obsolete optimizer-side B-spline copy live under `archive/`. The active B-spline implementation is `parameterizations/bspline.py`.
 
-## Keep and reconcile
-
-Keep run_plot.py for optional live airfoil monitoring. Both studies/optimization/run_drela_dae11_one_point.sh and studies/run_point_studies.sh call studies/plot_matrix_5x5.py.
-
-Keep run_check_gen0_feasibility.py for the zero-pool fallback. The restored pool selector needs numerical validation against production. Keep run_cd2.py for multipoint support, run_inverse_dae11.py for fitting, parameterizations/rae2822.py for reference imports, and input_questions.txt for the matrix runner.
+Keep `run_plot.py` for live monitoring. Optional workflows still call `archive/run_cd2.py` (multipoint), `archive/run_check_gen0_feasibility.py` (zero-pool fallback), and `archive/studies/plot_matrix_5x5.py` (single-run plotting).

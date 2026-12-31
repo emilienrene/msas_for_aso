@@ -5,22 +5,22 @@
 # 2-point, and 4-point Cd objective setups.
 #
 # Run from optimizer/:
-#   nohup bash studies/run_point_studies.sh > studies/point_studies.nohup.log 2>&1 &
+#   nohup bash archive/studies/run_point_studies.sh > studies/point_studies.nohup.log 2>&1 &
 #
 # Main editable defaults can be overridden before launch:
 #   POINT_NUM_GEN=500 \
 #   POINT_MACHES_4="0.68 0.71 0.74 0.76" \
-#   nohup bash studies/run_point_studies.sh > studies/point_studies.nohup.log 2>&1 &
+#   nohup bash archive/studies/run_point_studies.sh > studies/point_studies.nohup.log 2>&1 &
 #
 # Each launch writes to a fresh timestamped root by default:
 #   studies/point_studies_<timestamp>_seed<seed>/
 #
 # To choose the folder explicitly:
-#   POINT_RUN_TAG="hp_v2_seed42" bash studies/run_point_studies.sh
+#   POINT_RUN_TAG="hp_v2_seed42" bash archive/studies/run_point_studies.sh
 
 set -euo pipefail
 
-STUDY_DIR="$(cd "$(dirname "$0")" && pwd)"
+STUDY_DIR="$(cd "$(dirname "$0")/../../studies" && pwd)"
 BASE_DIR="$(cd "$STUDY_DIR/.." && pwd)"
 
 read -r -a POINT_STUDIES_ARR <<< "${POINT_STUDIES:-1 2 4}"
@@ -144,7 +144,7 @@ for n_points in "${POINT_STUDIES_ARR[@]}"; do
     if [ "$POINT_PLOT_AFTER_EACH" = "1" ]; then
         MATRIX_RESULTS_NAME="$results_name" \
         MATRIX_RESULTS_DIR="$results_dir" \
-        python3 "$STUDY_DIR/plot_matrix_5x5.py"
+        python3 "$BASE_DIR/archive/studies/plot_matrix_5x5.py"
     fi
 done
 

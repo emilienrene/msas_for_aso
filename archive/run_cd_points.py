@@ -2,9 +2,9 @@
 Append Cd columns from additional Mach-point evaluations into the primary CSV.
 
 Usage:
-    python3 run_cd_points.py <primary_eval_dir> <cl_target>
-    python3 run_cd_points.py <primary_eval_dir> <cl_target> <mach2> <eval_dir2>
-    python3 run_cd_points.py <primary_eval_dir> <cl_target> <mach2> <eval_dir2> <mach3> <eval_dir3> ...
+    python3 archive/run_cd_points.py <primary_eval_dir> <cl_target>
+    python3 archive/run_cd_points.py <primary_eval_dir> <cl_target> <mach2> <eval_dir2>
+    python3 archive/run_cd_points.py <primary_eval_dir> <cl_target> <mach2> <eval_dir2> <mach3> <eval_dir3> ...
 
 The primary directory keeps its normal DD_80_combined.csv with the first
 Mach-point CD column named "CD". Each extra Mach point is appended as:
@@ -12,7 +12,7 @@ Mach-point CD column named "CD". Each extra Mach point is appended as:
     CD_mach_<mach>
 
 Example:
-    python3 run_cd_points.py evaluation_mach_0.65 0.65 0.75 evaluation_mach_0.75 0.85 evaluation_mach_0.85
+    python3 archive/run_cd_points.py evaluation_mach_0.65 0.65 0.75 evaluation_mach_0.75 0.85 evaluation_mach_0.85
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ import pandas as pd
 def main() -> None:
     if len(sys.argv) < 3:
         raise SystemExit(
-            "Usage: python3 run_cd_points.py <primary_eval_dir> <cl_target> "
+            "Usage: python3 archive/run_cd_points.py <primary_eval_dir> <cl_target> "
             "[<mach> <eval_dir> ...]"
         )
 

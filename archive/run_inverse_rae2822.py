@@ -24,7 +24,7 @@ Outputs are written to ``rae2822_inverse/`` by default:
 
 Run from the optimizer directory:
 
-    python3 run_inverse_rae2822.py
+    python3 archive/run_inverse_rae2822.py
 
 By default each sweep tests the finest admissible hyperparameter increments and
 stops at the first Kulfan pass. Use ``--full-sweep`` to continue through the
@@ -48,7 +48,7 @@ import pandas as pd
 from scipy.interpolate import BSpline
 from scipy.optimize import least_squares, lsq_linear
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from parameterizations.parsec import PARSEC
 from parameterizations.cst import CST

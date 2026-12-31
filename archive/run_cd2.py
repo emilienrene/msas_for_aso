@@ -2,7 +2,7 @@
 Append Cd from an additional Mach-point evaluation into the primary combined CSV.
 
 Usage:
-    python3 run_cd2.py <primary_eval_dir> <extra_eval_dir> [mach] [cl_target]
+    python3 archive/run_cd2.py <primary_eval_dir> <extra_eval_dir> [mach] [cl_target]
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.evaluation import append_second_cd
 

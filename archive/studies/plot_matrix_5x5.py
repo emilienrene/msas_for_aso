@@ -2,7 +2,7 @@
 Plot the 5x5 parameterization x optimizer matrix study.
 
 Run from optimizer/:
-    python3 studies/plot_matrix_5x5.py
+    python3 archive/studies/plot_matrix_5x5.py
 
 Inputs:
     studies/matrix_5x5/study_index.csv
@@ -43,7 +43,7 @@ plt.rcParams.update({
 })
 
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+SCRIPT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "studies"))
 RESULTS_DIR = os.environ.get(
     "MATRIX_RESULTS_DIR",
     os.path.join(SCRIPT_DIR, os.environ.get("MATRIX_RESULTS_NAME", "matrix_5x5")),
@@ -147,7 +147,7 @@ def main() -> None:
     if not os.path.isfile(INDEX_PATH):
         raise SystemExit(
             f"No matrix index found: {INDEX_PATH}\n"
-            "Run first: bash studies/matrix_5x5.sh"
+            "Run first: bash studies/optimization/matrix_5x5.sh"
         )
 
     index = pd.read_csv(INDEX_PATH)
